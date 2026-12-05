@@ -54,7 +54,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define SW_PIN GPIO_PIN_4
+#define SW_PORT GPIOA
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -191,10 +192,11 @@ int main(void)
 
 		HAL_Delay(100);
 		if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4)){
-			print(" Button pressed. \r\n")
+			print(" Button not pressed. \r\n")
 		} else {
-			print(" Button not pressed.")
+			print(" Button pressed. \r\n")
 		}
+		HAL_Delay(200);
 //		HeartBeat();
 //		JoyStick_proc();
 //		Display_Proc();
