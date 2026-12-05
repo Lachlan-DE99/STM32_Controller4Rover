@@ -188,7 +188,13 @@ int main(void)
 		    HAL_ADC_Stop(&hadc2);
 
 		    print("%4u  %4u\r\n", x_pos, y_pos);
+
 		HAL_Delay(100);
+		if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4)){
+			print(" Button pressed. \r\n")
+		} else {
+			print(" Button not pressed.")
+		}
 //		HeartBeat();
 //		JoyStick_proc();
 //		Display_Proc();
