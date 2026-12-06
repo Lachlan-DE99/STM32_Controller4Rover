@@ -37,6 +37,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
+#include "liquidcrystal_i2c.h"
 //#include "Heartbeat.h"
 #include "usart_ringbuffer.h"
 //#include "Display_Process.h"
@@ -54,7 +56,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define SW_PIN GPIO_PIN_4
+#define SW_PORT GPIOA
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -66,7 +69,8 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-uint16_t x_pos = 0, y_pos = 0;
+uint16_t x_pos = 0, y_pos = 0; // for joystick
+char buffer[6]; // for lcd
 
 /* USER CODE END PV */
 
@@ -78,7 +82,14 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void printtoLCD(void){
+		snprintf(buffer, sizeof(buffer), "Wilma is Online");
+		HD44780_Clear();
+		HD44780_SetCursor(0,0);
+		HD44780_PrintStr(buffer);
+		HAL_Delay(50);
 
+}
 /* USER CODE END 0 */
 
 /**
@@ -119,6 +130,15 @@ int main(void)
   MX_ADC2_Init();
   /* USER CODE BEGIN 2 */
 
+  // for the LCD
+
+   HD44780_Init(2);
+   HD44780_Clear();
+   HD44780_SetCursor(0,0);
+   HD44780_PrintStr("HC-SR04");
+   HAL_Delay(2000);
+
+
 
 //  extern I2C_HandleTypeDef hi2c1;
 //  uint8_t pacman0[8] = {7, 14, 16+12, 16+8,  16+12, 14, 7, 0 };
@@ -153,8 +173,12 @@ int main(void)
   /* USER CODE BEGIN WHILE */
 	  print("Wilma is Online\r\n");
 
+	  printtoLCD();
+
 	HAL_Delay(100);
     HC12_Check(&HC12_U4);
+
+
 
 //    HAL_ADC_Start(&hadc1);
 //
@@ -187,8 +211,14 @@ int main(void)
 		    HAL_ADC_Stop(&hadc1);
 		    HAL_ADC_Stop(&hadc2);
 
-//		    print("%4u  %4u\r\n", x_pos, y_pos);
+		    print("%4u  %4u\r\n", x_pos, y_pos);
 		HAL_Delay(100);
+		if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4)){
+			print(" Button not pressed. \r\n")
+		} else {
+			print(" Button pressed. \r\n")
+		}
+		HAL_Delay(200);
 //		HeartBeat();
 //		JoyStick_proc();
 //		Display_Proc();
