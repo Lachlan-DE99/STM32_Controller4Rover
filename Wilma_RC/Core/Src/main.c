@@ -187,12 +187,13 @@ int main(void)
 		    HAL_ADC_Stop(&hadc1);
 		    HAL_ADC_Stop(&hadc2);
 
-		    print("%4u  %4u\r\n", x_pos, y_pos);
+//		    print("%4u  %4u\r\n", x_pos, y_pos);
 		HAL_Delay(100);
 //		HeartBeat();
 //		JoyStick_proc();
 //		Display_Proc();
 		HC12_Proc(&HC12_U4);
+		HAL_Delay(50);
 //		Command_Proc();
     /* USER CODE END WHILE */
 
