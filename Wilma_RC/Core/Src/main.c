@@ -226,7 +226,6 @@ int main(void)
 
 		HC12_SendLine(&HC12_U4, "PING");
 		HAL_Delay(1000);
-
 //		Command_Proc();
     /* USER CODE END WHILE */
 
