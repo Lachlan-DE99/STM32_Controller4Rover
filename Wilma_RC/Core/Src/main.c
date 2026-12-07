@@ -70,7 +70,12 @@
 
 /* USER CODE BEGIN PV */
 uint16_t x_pos = 0, y_pos = 0; // for joystick
-char buffer[6]; // for lcd
+bool button = false;
+
+char line1[21];
+char line2[21]; // for lcd
+char line3[21];
+char line4[30]; // for lcd
 
 /* USER CODE END PV */
 
@@ -82,12 +87,24 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-void printtoLCD(void){
-		snprintf(buffer, sizeof(buffer), "Wilma is Online");
-		HD44780_Clear();
-		HD44780_SetCursor(0,0);
-		HD44780_PrintStr(buffer);
-		HAL_Delay(50);
+void printtoLCD(uint16_t x_pos,uint16_t y_pos){
+	snprintf(line1, sizeof(line1), "Battery Voltage");
+	snprintf(line2, sizeof(line2), "Distance");
+	snprintf(line3, sizeof(line3), "Servo Angle");
+	snprintf(line4, sizeof(line4), "Joystick x%d,y%d",x_pos,y_pos);
+
+
+
+	HD44780_Clear();
+	HD44780_SetCursor(0,0);
+	HD44780_PrintStr(line1);
+	HD44780_SetCursor(0, 1);   // second line
+	HD44780_PrintStr(line2);
+	HD44780_SetCursor(0,2);
+	HD44780_PrintStr(line3);
+	HD44780_SetCursor(0,3);
+	HD44780_PrintStr(line4);
+	HAL_Delay(50);
 
 }
 /* USER CODE END 0 */
@@ -132,7 +149,7 @@ int main(void)
 
   // for the LCD
 
-   HD44780_Init(2);
+   HD44780_Init(4);
    HD44780_Clear();
    HD44780_SetCursor(0,0);
    HD44780_PrintStr("HC-SR04");
@@ -173,7 +190,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
 	  print("Wilma is Online\r\n");
 
-	  printtoLCD();
+
 
 	HAL_Delay(100);
     HC12_Check(&HC12_U4);
@@ -196,6 +213,8 @@ int main(void)
 	{
 //		print("Wilma is Online\r\n");
 		HAL_Delay(100);
+
+		 printtoLCD(x_pos,y_pos);
 //
 //		char buf[16];
 //		snprintf(buf, sizeof(buf), "% s\r\n", ADC);
@@ -212,11 +231,14 @@ int main(void)
 		    HAL_ADC_Stop(&hadc2);
 
 		    print("%4u  %4u\r\n", x_pos, y_pos);
+
 		HAL_Delay(100);
 		if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4)){
 			print(" Button not pressed. \r\n")
+				button = false;
 		} else {
 			print(" Button pressed. \r\n")
+				button = true;
 		}
 		HAL_Delay(200);
 //		HeartBeat();
@@ -224,8 +246,11 @@ int main(void)
 //		Display_Proc();
 		HC12_Proc(&HC12_U4);
 
-		HC12_SendLine(&HC12_U4, "PING");
-		HAL_Delay(1000);
+		// send the data do the rover
+		char msg[32];
+		snprintf(msg, sizeof(msg), "%d,%d,%d", x_pos, y_pos, button);
+		HC12_SendLine(&HC12_U4, msg);
+		//HAL_Delay(1000);
 //		Command_Proc();
     /* USER CODE END WHILE */
 
