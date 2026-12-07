@@ -223,13 +223,9 @@ int main(void)
 //		JoyStick_proc();
 //		Display_Proc();
 		HC12_Proc(&HC12_U4);
-<<<<<<< HEAD
 
 		HC12_SendLine(&HC12_U4, "PING");
 		HAL_Delay(1000);
-=======
-		HAL_Delay(50);
->>>>>>> branch 'main' of https://github.com/Lachlan-DE99/STM32_Controller4Rover.git
 //		Command_Proc();
     /* USER CODE END WHILE */
 
