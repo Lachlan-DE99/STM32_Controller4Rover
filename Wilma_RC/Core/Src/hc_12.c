@@ -53,7 +53,7 @@ void HC12_ExitAT(HC12_t *hc12)
 	HAL_Delay(80);
 }
 
-HAL_StatusTypeDef HC12_WaitForResp(HC12_t *hc12, char *response, uint16_t maxlen)
+uint16_t HC12_WaitForResp(HC12_t *hc12, char *response, uint16_t maxlen)
 {
 	uint16_t resp;
 	uint8_t i_cntdwn;

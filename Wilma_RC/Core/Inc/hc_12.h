@@ -37,4 +37,6 @@ HAL_StatusTypeDef HC12_SendAT(HC12_t *HC12, const char *cmd, char *response, uin
 HAL_StatusTypeDef HC12_SendLine(HC12_t *HC12, const char *line);
 HAL_StatusTypeDef HC12_Check(HC12_t *hc12);
 void HC12_Proc(HC12_t *hc12);
+
+uint16_t HC12_WaitForResp(HC12_t *hc12, char *response, uint16_t maxlen);
 #endif // __HC12_H

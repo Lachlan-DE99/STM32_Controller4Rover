@@ -70,11 +70,14 @@
 
 /* USER CODE BEGIN PV */
 uint16_t x_pos = 0, y_pos = 0; // for joystick
+char distance[10];
+char BatteryVolatage[10];
+char Servo_Angle[10];
 bool button = false;
 
-char line1[21];
-char line2[21]; // for lcd
-char line3[21];
+char line1[30];
+char line2[30]; // for lcd
+char line3[30];
 char line4[30]; // for lcd
 
 /* USER CODE END PV */
@@ -87,10 +90,16 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void parseRover(const char *msg){
+	sscanf(msg, "%9[^,],%9[^,],%9s",BatteryVolatage, distance, Servo_Angle);
+}
+
+
+
 void printtoLCD(uint16_t x_pos,uint16_t y_pos){
-	snprintf(line1, sizeof(line1), "Battery Voltage");
-	snprintf(line2, sizeof(line2), "Distance");
-	snprintf(line3, sizeof(line3), "Servo Angle");
+	snprintf(line1, sizeof(line1), "Battery %s V",BatteryVolatage);
+	snprintf(line2, sizeof(line2), "Distance %s",distance);
+	snprintf(line3, sizeof(line3), "Servo Angle %s",Servo_Angle);
 	snprintf(line4, sizeof(line4), "Joystick x%d,y%d",x_pos,y_pos);
 
 
@@ -250,6 +259,14 @@ int main(void)
 		char msg[32];
 		snprintf(msg, sizeof(msg), "%d,%d,%d", x_pos, y_pos, button);
 		HC12_SendLine(&HC12_U4, msg);
+
+		char line[64];
+		uint16_t len = HC12_WaitForResp(&HC12_U4,line,sizeof(line));
+		if (len > 0) {
+		print("RX: [%s]\r\n", line);
+		}
+
+		parseRover(line);
 		//HAL_Delay(1000);
 //		Command_Proc();
     /* USER CODE END WHILE */
