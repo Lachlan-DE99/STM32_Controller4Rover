@@ -224,6 +224,9 @@ int main(void)
 //		JoyStick_proc();
 //		Display_Proc();
 		HC12_Proc(&HC12_U4);
+
+		HC12_SendLine(&HC12_U4, "PING");
+		HAL_Delay(1000);
 //		Command_Proc();
     /* USER CODE END WHILE */
 
