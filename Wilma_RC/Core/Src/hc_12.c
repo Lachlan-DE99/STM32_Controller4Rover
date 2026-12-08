@@ -36,8 +36,8 @@ void HC12_Proc(HC12_t *hc12)
 
 	if (HAL_GetTick() > t_ping) {
 		t_ping += HC12_PING_TIME;
-		HC12_SendLine(hc12, "Ping\r\n");
-		print("Ping!\r\n");
+//		HC12_SendLine(hc12, "Ping\r\n");
+//		print("Ping!\r\n");
 	}
 }
 

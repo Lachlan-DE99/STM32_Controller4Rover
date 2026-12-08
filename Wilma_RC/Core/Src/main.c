@@ -43,6 +43,7 @@
 #include "usart_ringbuffer.h"
 //#include "Display_Process.h"
 #include "hc_12.h"
+#include <stdbool.h>
 //#include "Command_Process.h"
 //#include "JoyStick.h"
 //#include "LCD2004A.h"
@@ -74,7 +75,9 @@ char distance[10];
 char BatteryVolatage[10];
 char Servo_Angle[10];
 
-bool button = false; // for the button
+volatile bool button = false; // for the button
+//Apparently adding Volatile is important?
+// "Without volatile the compiler can cache the value and the main loop may never see the toggle."
 
 char line1[30];
 char line2[30]; // for lcd
@@ -92,7 +95,12 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 void parseRover(const char *msg){
-	sscanf(msg, "%9[^,],%9[^,],%9s",BatteryVolatage, distance, Servo_Angle);
+	if (sscanf(msg, "%9[^,],%9[^,],%9s",BatteryVolatage, distance, Servo_Angle)!=3){
+		// leave previous values unchanged
+		return;
+	}
+	//Consider possibly adding checks to make sure that is valid information, and filtering out
+	//unnecessary information.
 }
 
 
@@ -164,23 +172,14 @@ int main(void)
    HD44780_Clear();
    HD44780_SetCursor(0,0);
    HD44780_PrintStr("HC-SR04");
-   HAL_Delay(2000);
-
-
-
-
+   HAL_Delay(500);
 
 	UART_ringbuffer_init(&huart2_ctx, &huart2, 512, 512);
-
 	print(" \033[H\033[2J"); // VT100 command to clear the screen and put the cursor in the top left corner
 	print("Wilma v1.0 %s %s\r\n\r\n", __DATE__, __TIME__);
 
-
-
 	UART_ringbuffer_init(&huart4_ctx, &huart4, 1024, 256);
 	HC12_init(&HC12_U4, &huart4_ctx, HC12_SET_GPIO_Port, HC12_SET_Pin);
-
-
 
 
   /* USER CODE END 2 */
@@ -204,22 +203,19 @@ int main(void)
 	{
 
 		HAL_Delay(100);
+		//Consider Removing the above delay
 
 		printtoLCD(x_pos,y_pos);
 
 		HAL_ADC_Start(&hadc1);
 		HAL_ADC_Start(&hadc2);
-		    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
-		        x_pos = HAL_ADC_GetValue(&hadc1);
-
-		    if (HAL_ADC_PollForConversion(&hadc2, 10) == HAL_OK)
-		        y_pos = HAL_ADC_GetValue(&hadc2);
-		    HAL_ADC_Stop(&hadc1);
-		    HAL_ADC_Stop(&hadc2);
+		if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) x_pos = HAL_ADC_GetValue(&hadc1);
+		if (HAL_ADC_PollForConversion(&hadc2, 10) == HAL_OK) y_pos = HAL_ADC_GetValue(&hadc2);
+		HAL_ADC_Stop(&hadc1);
+		HAL_ADC_Stop(&hadc2);
 
 		    print("%4u  %4u\r\n", x_pos, y_pos);
 
-		HAL_Delay(100);
 		static bool lastButton = false;
 		if (button != lastButton) {
 		    lastButton = button;
@@ -228,18 +224,25 @@ int main(void)
 
 		print("button=%d\r\n", button);
 
-		HC12_Proc(&HC12_U4);
+//		HC12_Proc(&HC12_U4); This is unecessary for pinging.
 
 		// send the data do the rover
 		char msg[32];
 		snprintf(msg, sizeof(msg), "%d,%d,%d", x_pos, y_pos, button);
 		HC12_SendLine(&HC12_U4, msg);
 
+//		char line[64];
+//		uint16_t len = HC12_WaitForResp(&HC12_U4,line,sizeof(line));
+//		if (len > 0) {
+//		print("RX: [%s]\r\n", line);
+//		parseRover(line);
+//		}
+		//Non-blocking version of the previous code. Wait for Resp is very slow to do being blocking.
 		char line[64];
-		uint16_t len = HC12_WaitForResp(&HC12_U4,line,sizeof(line));
+		uint16_t len = UART_GetLine(&huart4_ctx, (uint8_t *)line, sizeof(line));
 		if (len > 0) {
-		print("RX: [%s]\r\n", line);
-		parseRover(line);
+		    print("RX: [%s]\r\n", line);
+		    parseRover(line);
 		}
 
     /* USER CODE END WHILE */
