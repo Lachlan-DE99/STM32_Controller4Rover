@@ -73,7 +73,8 @@ uint16_t x_pos = 0, y_pos = 0; // for joystick
 char distance[10];
 char BatteryVolatage[10];
 char Servo_Angle[10];
-bool button = false;
+
+bool button = false; // for the button
 
 char line1[30];
 char line2[30]; // for lcd
@@ -103,11 +104,12 @@ void printtoLCD(uint16_t x_pos,uint16_t y_pos){
 	snprintf(line4, sizeof(line4), "Joystick x%d,y%d",x_pos,y_pos);
 
 
+	// prints all the stuff to the lcd
 
 	HD44780_Clear();
 	HD44780_SetCursor(0,0);
 	HD44780_PrintStr(line1);
-	HD44780_SetCursor(0, 1);   // second line
+	HD44780_SetCursor(0, 1);
 	HD44780_PrintStr(line2);
 	HD44780_SetCursor(0,2);
 	HD44780_PrintStr(line3);
@@ -166,25 +168,19 @@ int main(void)
 
 
 
-//  extern I2C_HandleTypeDef hi2c1;
-//  uint8_t pacman0[8] = {7, 14, 16+12, 16+8,  16+12, 14, 7, 0 };
+
 
 	UART_ringbuffer_init(&huart2_ctx, &huart2, 512, 512);
 
 	print(" \033[H\033[2J"); // VT100 command to clear the screen and put the cursor in the top left corner
 	print("Wilma v1.0 %s %s\r\n\r\n", __DATE__, __TIME__);
 
-//	Heartbeat_init(HEARTBEAT_LED_GPIO_Port, HEARTBEAT_LED_Pin, 1000);
 
-//	lcd_init(&hi2c1);
-//	Display_Proc_init();
 
 	UART_ringbuffer_init(&huart4_ctx, &huart4, 1024, 256);
 	HC12_init(&HC12_U4, &huart4_ctx, HC12_SET_GPIO_Port, HC12_SET_Pin);
 
-//	JoyStick_Init();
 
-//	  LCD_CreateChar(0,pacman0);
 
 
   /* USER CODE END 2 */
@@ -199,36 +195,18 @@ int main(void)
   /* USER CODE BEGIN WHILE */
 	  print("Wilma is Online\r\n");
 
-
-
 	HAL_Delay(100);
     HC12_Check(&HC12_U4);
 
 
 
-//    HAL_ADC_Start(&hadc1);
-//
-//    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
-//        x_pos = HAL_ADC_GetValue(&hadc1);
-//
-//    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
-//        y_pos = HAL_ADC_GetValue(&hadc1);
-//
-//    HAL_ADC_Stop(&hadc1);
-//
-//    print("%4u  %4u\r\n", x_pos, y_pos);
-
 	while (1)
 	{
-//		print("Wilma is Online\r\n");
+
 		HAL_Delay(100);
 
-		 printtoLCD(x_pos,y_pos);
-//
-//		char buf[16];
-//		snprintf(buf, sizeof(buf), "% s\r\n", ADC);
-//		print(buf);
-//		HAL_Delay(100);
+		printtoLCD(x_pos,y_pos);
+
 		HAL_ADC_Start(&hadc1);
 		HAL_ADC_Start(&hadc2);
 		    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK)
@@ -242,17 +220,14 @@ int main(void)
 		    print("%4u  %4u\r\n", x_pos, y_pos);
 
 		HAL_Delay(100);
-		if(HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_4)){
-			print(" Button not pressed. \r\n")
-				button = false;
-		} else {
-			print(" Button pressed. \r\n")
-				button = true;
+		static bool lastButton = false;
+		if (button != lastButton) {
+		    lastButton = button;
+		    print(button ? "State: ON\r\n" : "State: OFF\r\n");
 		}
-		HAL_Delay(200);
-//		HeartBeat();
-//		JoyStick_proc();
-//		Display_Proc();
+
+		print("button=%d\r\n", button);
+
 		HC12_Proc(&HC12_U4);
 
 		// send the data do the rover
@@ -264,11 +239,9 @@ int main(void)
 		uint16_t len = HC12_WaitForResp(&HC12_U4,line,sizeof(line));
 		if (len > 0) {
 		print("RX: [%s]\r\n", line);
+		parseRover(line);
 		}
 
-		parseRover(line);
-		//HAL_Delay(1000);
-//		Command_Proc();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -325,6 +298,22 @@ void SystemClock_Config(void)
 
 /* USER CODE BEGIN 4 */
 
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin){
+    static uint32_t lastTick = 0;
+    if (GPIO_Pin == GPIO_PIN_4)
+    {
+        uint32_t now = HAL_GetTick();
+        if (HAL_GPIO_ReadPin(SW_PORT, SW_PIN) == GPIO_PIN_RESET &&
+                    (now - lastTick) > 100)
+                {
+					button = !button;
+					lastTick = now;
+					BSP_LED_Toggle(LED2);
+
+        }
+    }
+}
 /* USER CODE END 4 */
 
 /**
