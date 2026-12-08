@@ -133,7 +133,7 @@
 		<link>
 			<name>Drivers/BSP/STM32F4xx_Nucleo/stm32f4xx_nucleo.c</name>
 			<type>1</type>
-			<location>C:/Users/JOHNSONLL23/STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3/Drivers/BSP/STM32F4xx-Nucleo/stm32f4xx_nucleo.c</location>
+			<locationURI>PARENT-3-PROJECT_LOC/STM32Cube/Repository/STM32Cube_FW_F4_V1.28.3/Drivers/BSP/STM32F4xx-Nucleo/stm32f4xx_nucleo.c</locationURI>
 		</link>
 	</linkedResources>
 </projectDescription>

@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <string.h>
+#include <stdbool.h>          // add this
 #include <stdio.h>
 #include "usart.h"
 #include "usart_ringbuffer.h"
@@ -39,4 +40,5 @@ HAL_StatusTypeDef HC12_Check(HC12_t *hc12);
 void HC12_Proc(HC12_t *hc12);
 
 uint16_t HC12_WaitForResp(HC12_t *hc12, char *response, uint16_t maxlen);
+extern bool tt_control;
 #endif // __HC12_H

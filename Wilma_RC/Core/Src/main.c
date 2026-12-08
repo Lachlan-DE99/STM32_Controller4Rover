@@ -102,6 +102,10 @@ void parseRover(const char *msg){
 	//Consider possibly adding checks to make sure that is valid information, and filtering out
 	//unnecessary information.
 }
+static double joystick_to_percent(uint32_t pos){
+    // 0 -> 100, 2048 -> 0, 4096 -> -100
+    return ((double)pos - 2048.0) / 2048.0 * -100.0;
+}
 
 
 
@@ -109,7 +113,9 @@ void printtoLCD(uint16_t x_pos,uint16_t y_pos){
 	snprintf(line1, sizeof(line1), "Battery %s V",BatteryVolatage);
 	snprintf(line2, sizeof(line2), "Distance %s",distance);
 	snprintf(line3, sizeof(line3), "Servo Angle %s",Servo_Angle);
-	snprintf(line4, sizeof(line4), "Joystick x%d,y%d",x_pos,y_pos);
+	int x_pct = (int)joystick_to_percent(x_pos);
+	int y_pct = (int)joystick_to_percent(y_pos);
+	snprintf(line4, sizeof(line4), "Joystick x%d,y%d", x_pct, y_pct);
 
 
 	// prints all the stuff to the lcd
@@ -123,7 +129,7 @@ void printtoLCD(uint16_t x_pos,uint16_t y_pos){
 	HD44780_PrintStr(line3);
 	HD44780_SetCursor(0,3);
 	HD44780_PrintStr(line4);
-	HAL_Delay(50);
+	HAL_Delay(150);
 
 }
 /* USER CODE END 0 */
@@ -132,6 +138,7 @@ void printtoLCD(uint16_t x_pos,uint16_t y_pos){
   * @brief  The application entry point.
   * @retval int
   */
+
 int main(void)
 {
 
@@ -199,51 +206,45 @@ int main(void)
 
 
 
-	while (1)
-	{
+    while (1)
+    {
+        printtoLCD(x_pos, y_pos);
 
-		HAL_Delay(100);
-		//Consider Removing the above delay
+        HAL_ADC_Start(&hadc1);
+        HAL_ADC_Start(&hadc2);
+        if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) x_pos = HAL_ADC_GetValue(&hadc1);
+        if (HAL_ADC_PollForConversion(&hadc2, 10) == HAL_OK) y_pos = HAL_ADC_GetValue(&hadc2);
+        HAL_ADC_Stop(&hadc1);
+        HAL_ADC_Stop(&hadc2);
 
-		printtoLCD(x_pos,y_pos);
+        print("%4u  %4u\r\n", x_pos, y_pos);
 
-		HAL_ADC_Start(&hadc1);
-		HAL_ADC_Start(&hadc2);
-		if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) x_pos = HAL_ADC_GetValue(&hadc1);
-		if (HAL_ADC_PollForConversion(&hadc2, 10) == HAL_OK) y_pos = HAL_ADC_GetValue(&hadc2);
-		HAL_ADC_Stop(&hadc1);
-		HAL_ADC_Stop(&hadc2);
+        static bool lastButton = false;
+        if (button != lastButton) {
+            lastButton = button;
+            print(button ? "State: ON\r\n" : "State: OFF\r\n");
+        }
+        print("button=%d\r\n", button);
 
-		    print("%4u  %4u\r\n", x_pos, y_pos);
+        // one and only one Tera Term check
+        char cmd[32];
+        uint16_t n = UART_GetLine(&huart2_ctx, (uint8_t *)cmd, sizeof(cmd));
+        if (n > 0 && cmd[0] != '\0' && cmd[0] != '\r') {
+            print("TT: [%s]\r\n", cmd);
+            HC12_SendLine(&HC12_U4, cmd);
+        }
+        else {
+            char msg[32];
+            snprintf(msg, sizeof(msg), "%d,%d,%d", x_pos, y_pos, button);
+            HC12_SendLine(&HC12_U4, msg);
+        }
 
-		static bool lastButton = false;
-		if (button != lastButton) {
-		    lastButton = button;
-		    print(button ? "State: ON\r\n" : "State: OFF\r\n");
-		}
-
-		print("button=%d\r\n", button);
-
-//		HC12_Proc(&HC12_U4); This is unecessary for pinging.
-
-		// send the data do the rover
-		char msg[32];
-		snprintf(msg, sizeof(msg), "%d,%d,%d", x_pos, y_pos, button);
-		HC12_SendLine(&HC12_U4, msg);
-
-//		char line[64];
-//		uint16_t len = HC12_WaitForResp(&HC12_U4,line,sizeof(line));
-//		if (len > 0) {
-//		print("RX: [%s]\r\n", line);
-//		parseRover(line);
-//		}
-		//Non-blocking version of the previous code. Wait for Resp is very slow to do being blocking.
-		char line[64];
-		uint16_t len = UART_GetLine(&huart4_ctx, (uint8_t *)line, sizeof(line));
-		if (len > 0) {
-		    print("RX: [%s]\r\n", line);
-		    parseRover(line);
-		}
+        char line[64];
+        uint16_t len = UART_GetLine(&huart4_ctx, (uint8_t *)line, sizeof(line));
+        if (len > 0) {
+            print("RX: [%s]\r\n", line);
+            parseRover(line);
+        }
 
     /* USER CODE END WHILE */
 
@@ -302,21 +303,37 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 
 
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin){
-    static uint32_t lastTick = 0;
-    if (GPIO_Pin == GPIO_PIN_4)
-    {
-        uint32_t now = HAL_GetTick();
-        if (HAL_GPIO_ReadPin(SW_PORT, SW_PIN) == GPIO_PIN_RESET &&
-                    (now - lastTick) > 100)
-                {
-					button = !button;
-					lastTick = now;
-					BSP_LED_Toggle(LED2);
+//void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin){
+//    static uint32_t lastTick = 0;
+//    if (GPIO_Pin == GPIO_PIN_4)
+//    {
+//        uint32_t now = HAL_GetTick();
+//        if (HAL_GPIO_ReadPin(SW_PORT, SW_PIN) == GPIO_PIN_RESET &&
+//                    (now - lastTick) > 100)
+//                {
+//					button = !button;
+//					lastTick = now;
+//					BSP_LED_Toggle(LED2);
+//
+//        }
+//    }
+//}
+	void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+	{
+	    static uint32_t lastTick = 0;
 
-        }
-    }
-}
+	    if (GPIO_Pin == SW_PIN) {
+	        uint32_t now = HAL_GetTick();
+
+	        if (HAL_GPIO_ReadPin(SW_PORT, SW_PIN) == GPIO_PIN_RESET &&
+	            (now - lastTick) > 100)
+	        {
+	            button = !button;
+	            lastTick = now;
+	            BSP_LED_Toggle(LED2);
+	        }
+	    }
+	}
 /* USER CODE END 4 */
 
 /**

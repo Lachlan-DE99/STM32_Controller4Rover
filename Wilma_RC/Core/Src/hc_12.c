@@ -126,9 +126,9 @@ HAL_StatusTypeDef HC12_Check(HC12_t *hc12)
 		return HAL_ERROR;
 	}
 
-	rp = HC12_SendAT(hc12, "AT+C011", response, 64);
+	rp = HC12_SendAT(hc12, "AT+C020", response, 64);
 
-	if ((rp != 7)||(strcmp("OK+C011",response)!=0)) {
+	if ((rp != 7)||(strcmp("OK+C020",response)!=0)) {
 		print("H12 init err: rp: %d resp: %s\r\n", rp, response);
 		return HAL_ERROR;
 	}
